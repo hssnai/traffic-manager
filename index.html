@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>NEXUS TRAFFIC OS — Smart Emergency Priority System</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+
+<!-- ============================================================
+     LOGIN SCREEN
+     ============================================================ -->
+<div id="login-screen">
+  <div class="login-bg-grid"></div>
+  <div class="login-scanline"></div>
+
+  <div class="login-wrap">
+    <!-- Logo -->
+    <div class="login-logo">
+      <div class="login-logo-mark">🌐</div>
+      <div>
+        <div class="login-logo-name">NEXUS</div>
+        <div class="login-logo-sub">SMART TRAFFIC OS v7.0 — RAWALPINDI GRID</div>
+      </div>
+    </div>
+
+    <p class="login-tagline">Real-time emergency priority management &amp; metropolitan routing</p>
+
+    <!-- Role cards -->
+    <div class="login-cards">
+
+      <div class="login-card lc-user" id="lc-user">
+        <div class="lc-icon">🚗</div>
+        <div class="lc-title">CIVILIAN USER</div>
+        <div class="lc-desc">Navigate, report incidents &amp; receive live alerts</div>
+        <div class="lc-form" id="lf-user">
+          <input type="text"   class="lf-input" id="u-name" placeholder="Your Name"/>
+          <input type="password" class="lf-input" id="u-pass" placeholder="Password"/>
+          <button class="lf-btn lbtn-user" onclick="Auth.login('user')">ENTER AS CIVILIAN</button>
+          <div class="lf-hint">Demo: any name · pass: <b>user123</b></div>
+        </div>
+      </div>
+
+      <div class="login-card lc-emergency" id="lc-emergency">
+        <div class="lc-icon">🚨</div>
+        <div class="lc-title">EMERGENCY UNIT</div>
+        <div class="lc-desc">Ambulance · Police · Fire — priority dispatch &amp; SOS</div>
+        <div class="lc-form" id="lf-emergency">
+          <input type="text"   class="lf-input" id="e-name" placeholder="Unit ID / Name"/>
+          <input type="password" class="lf-input" id="e-pass" placeholder="Password"/>
+          <button class="lf-btn lbtn-emergency" onclick="Auth.login('emergency')">ENTER AS RESPONDER</button>
+          <div class="lf-hint">Demo: any unit ID · pass: <b>ems123</b></div>
+        </div>
+      </div>
+
+      <div class="login-card lc-admin" id="lc-admin">
+        <div class="lc-icon">🛡️</div>
+        <div class="lc-title">ADMIN / COMMAND</div>
+        <div class="lc-desc">Full system control, analytics &amp; unit management</div>
+        <div class="lc-form" id="lf-admin">
+          <input type="text"   class="lf-input" id="a-name" placeholder="Admin Username"/>
+          <input type="password" class="lf-input" id="a-pass" placeholder="Password"/>
+          <button class="lf-btn lbtn-admin" onclick="Auth.login('admin')">ENTER AS ADMIN</button>
+          <div class="lf-hint">Demo: any username · pass: <b>admin123</b></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="login-status" id="login-status"></div>
+    <div class="login-footer">◈ NEXUS TRAFFIC OS v7 ◈ RAWALPINDI / ISLAMABAD GRID ◈ ALL SYSTEMS NOMINAL ◈</div>
+  </div>
+</div>
+
+<!-- ============================================================
+     MAIN APPLICATION
+     ============================================================ -->
+<div id="app" style="display:none;">
+  <div id="sos-ring"></div>
+
+  <!-- HEADER -->
+  <header id="header">
+    <div class="logo">
+      <div class="logo-mark">🌐</div>
+      <div>
+        <div class="logo-name">NEXUS</div>
+        <div class="logo-ver">SMART TRAFFIC OS v7.0</div>
+      </div>
+    </div>
+    <div class="hdr-mid">
+      <span class="pulse-dot dot-ok"></span>
+      <span class="pulse-dot dot-sos" id="sos-dot"></span>
+      <div class="sys-clock" id="clock">--:--:--</div>
+      <div class="sys-status">RAWALPINDI GRID</div>
+    </div>
+    <div class="hdr-right">
+      <div class="logged-in-badge" id="logged-in-badge">
+        <span class="lib-dot" id="lib-dot"></span>
+        <span id="lib-text">Logged in as: —</span>
+      </div>
+      <button class="theme-btn" id="theme-btn" onclick="App.toggleTheme()" title="Toggle theme">🌙</button>
+      <button class="logout-btn" onclick="Auth.logout()">⏻ LOGOUT</button>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <div id="content">
+    <div id="main">
+
+      <!-- LEFT SIDEBAR -->
+      <aside id="sidebar-l">
+        <div class="slx">
+          <div class="sec-title">LIVE METRICS</div>
+          <div class="stat-grid">
+            <div class="stat-card" style="--sc-acc:var(--acc-red)">
+              <div class="stat-num" id="s-acc">2</div><div class="stat-lbl">ACCIDENTS</div>
+            </div>
+            <div class="stat-card" style="--sc-acc:var(--acc-amber)">
+              <div class="stat-num" id="s-fire">1</div><div class="stat-lbl">FIRES</div>
+            </div>
+            <div class="stat-card" style="--sc-acc:var(--acc1)">
+              <div class="stat-num" id="s-units">3</div><div class="stat-lbl">UNITS</div>
+            </div>
+            <div class="stat-card" style="--sc-acc:var(--acc-green)">
+              <div class="stat-num" id="s-alerts">0</div><div class="stat-lbl">ALERTS</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slx" style="padding-bottom:4px;">
+          <div class="sec-title">ACTIVE EVENTS</div>
+        </div>
+        <div class="ev-list" id="ev-list"></div>
+      </aside>
+
+      <!-- MAP -->
+      <div id="map-wrap">
+        <button id="toggle-l" class="sb-toggle" onclick="App.toggleSidebar('l')" title="Toggle Left Sidebar">◀</button>
+        <button id="toggle-r" class="sb-toggle" onclick="App.toggleSidebar('r')" title="Toggle Right Sidebar">▶</button>
+
+        <div class="map-ovr" id="map-ovr">◈ NEXUS GRID — RAWALPINDI / ISLAMABAD ◈</div>
+        <div id="map"></div>
+
+        <div id="map-pending-banner" style="display:none;">
+          <span id="map-pending-text">Click the map to place your report</span>
+          <button onclick="Incidents.cancelPendingReport()">✕ Cancel</button>
+        </div>
+
+        <!-- Traffic signals -->
+        <div class="map-signals" id="signals-panel">
+          <div class="sig-title">SMART SIGNALS</div>
+          <div class="sig-grid">
+            <div class="sig-unit" id="sig-s1">
+              <div class="sig-lights">
+                <div class="sl" id="s1-r"></div>
+                <div class="sl" id="s1-a"></div>
+                <div class="sl sl-g" id="s1-g"></div>
+              </div>
+              <div class="sig-lbl">S-01<br><span id="s1-st">FLOW OK</span></div>
+            </div>
+            <div class="sig-unit" id="sig-s2">
+              <div class="sig-lights">
+                <div class="sl sl-r" id="s2-r"></div>
+                <div class="sl" id="s2-a"></div>
+                <div class="sl" id="s2-g"></div>
+              </div>
+              <div class="sig-lbl">S-02<br><span id="s2-st">EMERGENCY</span></div>
+            </div>
+            <div class="sig-unit" id="sig-s3">
+              <div class="sig-lights">
+                <div class="sl" id="s3-r"></div>
+                <div class="sl sl-a" id="s3-a"></div>
+                <div class="sl" id="s3-g"></div>
+              </div>
+              <div class="sig-lbl">S-03<br><span id="s3-st">CAUTION</span></div>
+            </div>
+            <div class="sig-unit" id="sig-s4">
+              <div class="sig-lights">
+                <div class="sl" id="s4-r"></div>
+                <div class="sl" id="s4-a"></div>
+                <div class="sl sl-g" id="s4-g"></div>
+              </div>
+              <div class="sig-lbl">S-04<br><span id="s4-st">FLOW OK</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="map-legend">
+          <div class="leg-row"><div class="leg-dot" style="background:#ff2255"></div> Fire / SOS</div>
+          <div class="leg-row"><div class="leg-dot" style="background:#ffbb00"></div> Ambulance / Collision</div>
+          <div class="leg-row"><div class="leg-dot" style="background:#4fc3f7"></div> Police</div>
+          <div class="leg-row"><div class="leg-dot" style="background:#b366ff"></div> VIP Route</div>
+        </div>
+
+        <!-- Toast alerts -->
+        <div id="alerts-wrap"></div>
+
+        <!-- VIP Banner -->
+        <div id="vip-banner" style="display:none;">
+          <h2>⚠ VIP CONVOY ACTIVE</h2>
+          <p>Route blocked — stop your vehicle and wait</p>
+        </div>
+      </div>
+
+      <!-- RIGHT SIDEBAR -->
+      <aside id="sidebar-r">
+
+        <!-- ========== ADMIN DASHBOARD ========== -->
+        <div class="rdash" id="dash-admin">
+          <div class="gsec">
+            <div class="sec-title">SYSTEM CONTROL</div>
+            <div class="priority-bar">
+              <div class="pb-seg pb-fire"></div>
+              <div class="pb-seg pb-amb"></div>
+              <div class="pb-seg pb-pol"></div>
+            </div>
+            <div class="vis-rule-box">PRIORITY: FIRE › AMBULANCE › POLICE</div>
+            <button class="btn btn-purple" id="vip-btn" onclick="Emergency.toggleVIP()">👑 ACTIVATE VIP MODE</button>
+          </div>
+
+          <div class="gsec">
+            <div class="sec-title">UNIT STATUS</div>
+            <div id="unit-status-list">
+              <div class="unit-card"><span class="uc-ico">🚒</span><div class="uc-info"><div class="uc-name">Fire Unit 1</div><div class="uc-st">Faizabad Sector</div></div><div class="uc-badge ucb-patrol">PATROL</div></div>
+              <div class="unit-card"><span class="uc-ico">🚑</span><div class="uc-info"><div class="uc-name">Ambulance 1</div><div class="uc-st">Committee Chowk</div></div><div class="uc-badge ucb-patrol">PATROL</div></div>
+              <div class="unit-card"><span class="uc-ico">🚔</span><div class="uc-info"><div class="uc-name">Police Unit A</div><div class="uc-st">Saddar Area</div></div><div class="uc-badge ucb-standby">STANDBY</div></div>
+            </div>
+          </div>
+
+          <div class="gsec">
+            <div class="sec-title">ANALYTICS</div>
+            <div class="achart">
+              <div class="act">INCIDENTS BY HOUR</div>
+              <div class="bar-chart">
+                <div class="bar-row"><span class="b-lbl">08:00</span><div class="b-trk"><div class="b-fill" style="width:38%;background:linear-gradient(90deg,var(--acc-blue),var(--acc-cyan));"></div></div><span class="b-val">4</span></div>
+                <div class="bar-row"><span class="b-lbl">10:00</span><div class="b-trk"><div class="b-fill" style="width:70%;background:linear-gradient(90deg,var(--acc-amber),var(--acc-red));"></div></div><span class="b-val">7</span></div>
+                <div class="bar-row"><span class="b-lbl">12:00</span><div class="b-trk"><div class="b-fill" style="width:92%;background:var(--acc-red);"></div></div><span class="b-val">9</span></div>
+                <div class="bar-row"><span class="b-lbl">NOW</span><div class="b-trk"><div class="b-fill" id="now-bar" style="width:30%;background:var(--acc-green);"></div></div><span class="b-val" id="now-val">3</span></div>
+              </div>
+            </div>
+            <div class="achart">
+              <div class="act">TYPE DISTRIBUTION</div>
+              <div class="bar-chart">
+                <div class="bar-row"><span class="b-lbl">🔥 Fire</span><div class="b-trk"><div class="b-fill" id="cf-bar" style="width:20%;background:var(--acc-red);"></div></div><span class="b-val" id="cf-val">1</span></div>
+                <div class="bar-row"><span class="b-lbl">🚑 Ambu</span><div class="b-trk"><div class="b-fill" style="width:55%;background:var(--acc-amber);"></div></div><span class="b-val">2</span></div>
+                <div class="bar-row"><span class="b-lbl">🚔 Police</span><div class="b-trk"><div class="b-fill" style="width:75%;background:var(--acc-blue);"></div></div><span class="b-val">4</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="gsec">
+            <div class="sec-title">VIP EVENT LOG</div>
+            <div id="vip-log"><div class="empty-log">No VIP events logged</div></div>
+          </div>
+
+          <div class="gsec">
+            <div class="sec-title">INCIDENT REPORTS</div>
+            <div id="admin-reports"><div class="empty-log">No user reports yet</div></div>
+          </div>
+
+
+          <div class="gsec" id="dispatch-panel">
+            <div class="sec-title">INTELLIGENT DISPATCH</div>
+            <div class="dispatch-info">Auto-assigns nearest unit when incident reported</div>
+            <div id="dispatch-queue"><div class="empty-log">No active dispatches</div></div>
+          </div>
+
+          <div class="gsec">
+            <div class="sec-title">EXPORT DATA</div>
+            <div class="dl-row">
+              <button class="btn btn-blue" onclick="Reports.downloadCSV()">📊 EXPORT CSV</button>
+              <button class="btn btn-amber" onclick="Reports.downloadPDF()">📄 FULL REPORT</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========== EMERGENCY DASHBOARD ========== -->
+        <div class="rdash" id="dash-emergency">
+          <div class="gsec">
+            <div class="sec-title">SELECT UNIT</div>
+            <div class="vg">
+              <div class="vc" data-v="fire" style="--vc-col:var(--acc-red)" onclick="Emergency.selectVehicle('fire')">
+                <span class="vc-e">🚒</span><div class="vc-n">FIRE</div><div class="vc-p">P1 · GLOBAL</div>
+              </div>
+              <div class="vc sel" data-v="ambulance" style="--vc-col:var(--acc-amber)" onclick="Emergency.selectVehicle('ambulance')">
+                <span class="vc-e">🚑</span><div class="vc-n">AMBUL</div><div class="vc-p">P2 · GLOBAL</div>
+              </div>
+              <div class="vc" data-v="police" style="--vc-col:var(--acc-blue)" onclick="Emergency.selectVehicle('police')">
+                <span class="vc-e">🚔</span><div class="vc-n">POLICE</div><div class="vc-p">P3 · LOCAL</div>
+              </div>
+            </div>
+            <div class="vis-rule-box" id="vis-rule">🚑 Ambulance — SOS triggers GLOBAL broadcast</div>
+          </div>
+
+          <div class="gsec">
+            <div class="sec-title">SOS CONTROL</div>
+            <button class="btn btn-sos" id="sos-btn" onclick="Emergency.toggleSOS()">🚨 ACTIVATE SOS</button>
+            <div class="sos-status" id="sos-status">STATUS: STANDBY</div>
+          </div>
+
+          <div class="gsec">
+            <div class="sec-title">NEAREST RESPONDING UNIT</div>
+            <div class="nv-card">
+              <div class="nv-head">
+                <span class="nv-ico" id="nv-ico">🚑</span>
+                <div>
+                  <div class="nv-name" id="nv-name">Ambulance Unit 1</div>
+                  <div class="nv-status-txt">⬤ EN ROUTE</div>
+                </div>
+              </div>
+              <div class="nv-grid">
+                <div class="nv-stat"><div class="nv-val gp" id="nv-eta">--</div><div class="nv-lbl">ETA MIN</div></div>
+                <div class="nv-stat"><div class="nv-val gc" id="nv-dist">--</div><div class="nv-lbl">KM AWAY</div></div>
+                <div class="nv-stat"><div class="nv-val ga" id="nv-speed">--</div><div class="nv-lbl">KM/H</div></div>
+                <div class="nv-stat"><div class="nv-val gp" id="nv-prio">P2</div><div class="nv-lbl">PRIORITY</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="gsec">
+            <div class="sec-title">LIVE TELEMETRY</div>
+            <div class="spm">
+              <div><div class="spv" id="spd-v">0</div><div class="spu">KM/H</div></div>
+              <div style="flex:1;">
+                <div class="sp-lbl">VELOCITY</div>
+                <div class="sp-trk"><div class="sp-fill" id="spd-bar" style="width:0%"></div></div>
+              </div>
+            </div>
+            <div class="tel-row">
+              <span>ETA: <span class="gg" id="eta-v">--</span></span>
+              <span>DIST: <span class="gc" id="dist-v">--</span></span>
+            </div>
+          </div>
+
+          <div class="gsec">
+            <div class="sec-title">FIELD OPERATIONS</div>
+            <button class="btn btn-green" onclick="Emergency.startRoute()" style="margin-bottom:6px;">▶ START ROUTE</button>
+            <button class="btn btn-amber" onclick="Emergency.sendBroadcast()" style="margin-bottom:6px;">📢 BROADCAST ALERT</button>
+            <button class="btn btn-blue" id="hosp-btn" onclick="Emergency.notifyHospital()">🏥 NOTIFY HOSPITAL</button>
+          </div>
+
+          <div class="gsec">
+            <div class="sec-title">REPORT INCIDENT</div>
+            <div class="rg" style="margin-bottom:6px;">
+              <div class="rc" data-r="fire" onclick="Incidents.beginReport('fire')">
+                <span class="rc-e">🔥</span><div class="rc-l">FIRE</div>
+              </div>
+              <div class="rc" data-r="accident" onclick="Incidents.beginReport('accident')">
+                <span class="rc-e">💥</span><div class="rc-l">COLLISION</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="gsec">
+            <div class="sec-title">RESPONSE LOG</div>
+            <div id="resp-log">
+              <div class="empty-log">No active responses</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========== USER DASHBOARD ========== -->
+        <div class="rdash" id="dash-user">
+          <div class="gsec">
+            <div class="sec-title">START NAVIGATION</div>
+            <div class="nav-form">
+              <select id="nav-from" class="cf-input">
+                <option value="">Origin…</option>
+                <option value="saddar">Saddar, Rawalpindi</option>
+                <option value="committee">Committee Chowk</option>
+                <option value="faizabad">Faizabad Interchange</option>
+                <option value="pirwadhai">Pir Wadhai</option>
+                <option value="chaklala">Chaklala</option>
+                <option value="cantt">Rawalpindi Cantt</option>
+              </select>
+              <select id="nav-to" class="cf-input">
+                <option value="">Destination…</option>
+                <option value="saddar">Saddar, Rawalpindi</option>
+                <option value="committee">Committee Chowk</option>
+                <option value="faizabad">Faizabad Interchange</option>
+                <option value="pirwadhai">Pir Wadhai</option>
+                <option value="chaklala">Chaklala</option>
+                <option value="cantt">Rawalpindi Cantt</option>
+              </select>
+              <button class="btn btn-green" onclick="Navigation.startRoute()">▶ GET ROUTE</button>
+              <button class="btn btn-outline" onclick="Navigation.clearRoute()" style="margin-top:4px;">✕ CLEAR</button>
+            </div>
+            <div id="nav-eta-display" style="display:none;" class="nav-eta-box">
+              <span class="net-ico">🗺</span>
+              <div>
+                <div class="net-title">ROUTE ACTIVE</div>
+                <div class="net-info" id="nav-eta-info">Calculating…</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="gsec">
+            <div class="sec-title">ALERTS FEED</div>
+            <div id="user-notifs">
+              <div class="ev-item"><span style="font-size:17px">⚠️</span><div class="ev-info"><div class="ev-t">System online — monitoring active</div><div class="ev-s">just now</div></div></div>
+            </div>
+          </div>
+
+          <div class="gsec">
+            <div class="sec-title">REPORT INCIDENT</div>
+            <div class="inc-type-grid" id="user-inc-type-grid">
+              <div class="inc-type-btn" data-inc="fire" onclick="Incidents.beginReport('fire')">
+                <span class="it-e">🔥</span><div class="it-l">FIRE</div>
+              </div>
+              <div class="inc-type-btn" data-inc="accident" onclick="Incidents.beginReport('accident')">
+                <span class="it-e">💥</span><div class="it-l">COLLISION</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="gsec">
+            <div class="sec-title">ALTERNATE ROUTES</div>
+            <div class="alt-r" onclick="MapModule.showAlt(0)">
+              <span style="font-size:15px">🗺</span>
+              <div><div class="alt-r-nm">Via Chakri Road</div><div class="alt-r-t">+5 min · RECOMMENDED</div></div>
+            </div>
+            <div class="alt-r" onclick="MapModule.showAlt(1)">
+              <span style="font-size:15px">🗺</span>
+              <div><div class="alt-r-nm">Via Margalla Road</div><div class="alt-r-t">+9 min · CLEAR</div></div>
+            </div>
+            <div class="alt-r" onclick="MapModule.showAlt(2)">
+              <span style="font-size:15px">🗺</span>
+              <div><div class="alt-r-nm">Via IJP Road</div><div class="alt-r-t">+12 min · LOW TRAFFIC</div></div>
+            </div>
+          </div>
+
+          <div class="gsec">
+            <div class="sec-title">EMERGENCY SERVICES</div>
+            <button class="btn btn-amber" onclick="App.showComplaintModal()" style="margin-bottom:6px">📝 FILE COMPLAINT</button>
+            <button class="btn btn-red" onclick="App.showEmerModal()">🚨 CALL EMERGENCY</button>
+          </div>
+
+          <div class="gsec">
+            <div class="sec-title">SETTINGS</div>
+            <div class="trow"><span class="t-lbl">Emergency Alerts</span><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="trow"><span class="t-lbl">VIP Convoy Warnings</span><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="trow"><span class="t-lbl">Route Updates</span><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
+          </div>
+        </div>
+
+      </aside>
+    </div>
+  </div>
+
+  <!-- BOTTOM STATUS BAR -->
+  <div id="bbar">
+    <div class="bb-stat"><div class="bb-dot" style="background:var(--acc-green);box-shadow:0 0 5px var(--acc-green)"></div><span>ONLINE</span></div>
+    <div class="bb-stat"><div class="bb-dot" style="background:var(--acc1)"></div><span>UNITS: <span class="gp" id="bb-u">3</span></span></div>
+    <div class="bb-stat"><div class="bb-dot" style="background:var(--acc-red)"></div><span>INC: <span class="gr" id="bb-i">3</span></span></div>
+    <div class="bb-stat"><span>VIP: <span class="gp" id="bb-v">OFF</span></span></div>
+    <div class="bb-stat" id="bb-role-badge"><span class="gp" id="bb-role">—</span></div>
+    <div class="ticker"><div class="tickin">◈ NEXUS TRAFFIC OS v7 ◈ PRIORITY: FIRE › AMBULANCE › POLICE ◈ SMART ROUTING VIA OSRM ◈ RAWALPINDI GRID OPERATIONAL ◈</div></div>
+  </div>
+</div>
+
+<!-- ============================================================
+     MODALS
+     ============================================================ -->
+<div id="complaint-modal" class="modal-bg" style="display:none" onclick="if(event.target===this)App.closeModal()">
+  <div class="modal">
+    <button class="modal-close" onclick="App.closeModal()">✕</button>
+    <h2>📝 FILE COMPLAINT</h2>
+    <div class="comp-form">
+      <select id="comp-type" class="cf-input">
+        <option value="">Select complaint type…</option>
+        <option>Traffic Violation</option>
+        <option>Road Hazard</option>
+        <option>Signal Malfunction</option>
+        <option>Other</option>
+      </select>
+      <input type="text"  id="comp-name"     class="cf-input" placeholder="Your name (optional)"/>
+      <input type="text"  id="comp-location" class="cf-input" placeholder="Location / Area"/>
+      <textarea           id="comp-desc"     class="cf-input" rows="3" placeholder="Description of issue…"></textarea>
+      <button class="btn btn-purple" onclick="App.submitComplaint()">📤 SUBMIT COMPLAINT</button>
+      <div id="comp-confirm" class="comp-ok" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<div id="emergency-modal" class="modal-bg" style="display:none" onclick="if(event.target===this)App.closeEModal()">
+  <div class="modal">
+    <button class="modal-close" onclick="App.closeEModal()">✕</button>
+    <h2>🚨 CALL EMERGENCY</h2>
+    <div class="emer-grid">
+      <div class="emer-card"><div class="ec-ico">🚒</div><div class="ec-name">Fire Brigade</div><div class="ec-num">16</div><button class="btn btn-red" onclick="App.simCall('16','Fire Brigade')">CALL</button></div>
+      <div class="emer-card"><div class="ec-ico">🚑</div><div class="ec-name">Rescue 1122</div><div class="ec-num">1122</div><button class="btn btn-amber" onclick="App.simCall('1122','Rescue 1122')">CALL</button></div>
+      <div class="emer-card"><div class="ec-ico">🚔</div><div class="ec-name">Police</div><div class="ec-num">15</div><button class="btn btn-blue" onclick="App.simCall('15','Police')">CALL</button></div>
+    </div>
+    <div id="ecall-status" style="display:none;margin-top:10px;font-size:10px;text-align:center;"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/map.js"></script>
+<script src="js/routing.js"></script>
+<script src="js/navigation.js"></script>
+<script src="js/vehicles.js"></script>
+<script src="js/trafficLights.js"></script>
+<script src="js/dispatch.js"></script>
+<script src="js/incidents.js"></script>
+<script src="js/emergency.js"></script>
+<script src="js/reports.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
